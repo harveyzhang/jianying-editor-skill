@@ -20,10 +20,10 @@ For generic editing requests, always follow the "Quick Edit Runtime Template" an
 1. **脚本位置**：**禁止在 Skill 内部目录创建剪辑脚本**。所有的剪辑逻辑实现代码（`.py` 脚本）必须存放在用户当前项目的**根目录**（或项目工作目录），以保持 Skill 库的纯净和可升级性。
 2. **版本、平台与合规边界**：
    - **双平台适配**：草稿生成支持 Windows 与 macOS（含路径探测、`ffprobe` 兜底、`hevc` 免转码与 macOS CapCut 实验性兼容）；若本机同时安装剪映和 CapCut，可通过 `JY_TARGET_APP=jianying` 或 `capcut` 显式指定目标应用。
-   - **Auto-healing**：支持剪映 5.9 / 6.x 明文 `draft_info.json` 架构；若草稿损坏，使用 `overwrite=True` 初始化 `JyProject` 可自动修复。**不支持剪映 11.x+ 加密草稿格式**。
+   - **Auto-healing**：面向剪映 5.9 / 6.x 明文 `draft_info.json` 架构设计；若草稿损坏，使用 `overwrite=True` 初始化 `JyProject` 可自动修复。
    - **导出边界**：UI 自动导出仅支持 Windows 5.9 及更低版本；macOS 与新版客户端生成草稿后需在应用内手动导出。
 3. **配音与素材选择**：
-   - **配音**：默认使用公开稳定的 `edge-tts`（`add_tts_intelligent` / `add_narrated_subtitles`），支持直接传入 Edge Neural 音色名（如 `zh-CN-YunxiNeural`、`zh-CN-XiaoxiaoNeural`）或旧别名；字节内部 SAMI 接口已因合规原因移除。
+   - **配音**：默认使用公开稳定的 `edge-tts`（`add_tts_intelligent` / `add_narrated_subtitles`），支持直接传入 Edge Neural 音色名（如 `zh-CN-YunxiNeural`、`zh-CN-XiaoxiaoNeural`）或旧别名；非公开远程 SAMI 接口已移除。
    - **音乐与素材**：优先使用用户提供的本地音视频文件（`add_media_safe` / `add_audio_safe`）、Skill 自带演示素材（`assets/`），或通过 `sync_jy_assets.py` 扫描本机已下载的合法缓存；**不再通过非公开云接口按 ID 自动拉取远程素材**。
 
 ## 规则指南 (Rules)

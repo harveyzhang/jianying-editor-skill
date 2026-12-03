@@ -362,6 +362,18 @@ class TestJyWrapper(unittest.TestCase):
                 f"Expected agent path marker {marker} in skill candidates",
             )
 
+    def test_24_video_normalizer_handles_missing_ffprobe(self):
+        """测试系统缺少 ffprobe 时视频探测安全降级而不抛出 FileNotFoundError"""
+        from unittest.mock import patch
+
+        from utils.media_normalizer import should_normalize_video_for_jianying
+
+        with patch(
+            "utils.media_normalizer.subprocess.run",
+            side_effect=FileNotFoundError("ffprobe"),
+        ):
+            self.assertFalse(should_normalize_video_for_jianying("any.mp4"))
+
     @classmethod
     def tearDownClass(cls):
         # 清理测试产物

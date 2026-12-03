@@ -1,9 +1,15 @@
 # Changelog
 
+## v1.8.1 - 2026-12-03
+- **Cross-Platform CI & Reliability Fixes**:
+  - Handled missing `ffprobe` (`OSError`/`FileNotFoundError`) cleanly in `scripts/utils/media_normalizer.py` (`_probe_video`) with regression coverage in `tests/test_wrapper.py` (`test_24_video_normalizer_handles_missing_ffprobe`).
+  - Configured `sys.stdout`/`sys.stderr` UTF-8 reconfiguration in `scripts/utils/env_setup.py` and `PYTHONUTF8: "1"` in `.github/workflows/ci.yml` to prevent `cp1252` `UnicodeEncodeError` on Windows consoles.
+  - Simplified README and SKILL.md compatibility notes and cleaned sensitive wording.
+
 ## v1.8.0 - 2026-12-03
 - **Community Security & Compliance Continuation** (based on `luoluoluo22` v1.7.0 `32c5692`):
   - Removed the deprecated `is.gd` Windows one-line remote script installer from README.
-  - Removed hardcoded ByteDance internal endpoints, `APP_KEY`/`APP_ID`, local `TTNet`/log device-ID scraping, and fake client headers from `scripts/universal_tts.py` and `scripts/cloud_manager.py`; standardized TTS on `edge-tts` (`_resolve_edge_voice` with `Neural` and `female`/`male` fixes).
+  - Removed hardcoded unofficial remote endpoints, `APP_KEY`/`APP_ID`, local client cache/log device-ID scraping, and fake client headers from `scripts/universal_tts.py` and `scripts/cloud_manager.py`; standardized TTS on `edge-tts` (`_resolve_edge_voice` with `Neural` and `female`/`male` fixes).
   - Removed bundled proprietary JianYing effect assets, personal donation QR codes, and outdated `index.html`.
 - **Multi-Agent Support & Cross-Platform Tooling**:
   - Expanded `scripts/utils/skill_path.py` and docs to support Claude Code, Codex, Antigravity, Cursor, Trae, OpenCode, and `.agents/skills` (workspace and user home layouts).
