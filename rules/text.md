@@ -7,7 +7,7 @@ metadata:
 
 # Text & Subtitles
 
-Use `add_text_simple()` for plain text, `add_styled_text()` for styled flower text (花字), `add_rich_text()` for keyword-highlighted text, or `import_srt()` for SRT subtitles.
+Use `add_text_simple()` for plain or styled titles (with `TextStyle`, `TextBorder`, `TextBackground`, and `TextShadow`), `add_rich_text()` for keyword-highlighted text, or `import_srt()` for SRT subtitles.
 
 ## 1. Plain Text (普通文字)
 
@@ -30,48 +30,31 @@ project.add_text_simple(
 - `0.8` is for titles/headers.
 - **Duration**: MUST be specified explicitly (e.g., `"3s"`).
 
-## 2. Styled Text / Flower Text (花字)
+## 2. Styled Titles (Font, Border, Background, Shadow)
 
-When the user asks for **decorative text, styled text, flower text, or 花字**, use `add_styled_text()`.
-This method applies a pre-cached visual effect style to the text, making it look like a professional title card with gradients, outlines, shadows, or animated appearances.
-
-### Available Styles
-
-Refer to `data/cloud_text_styles.csv` for the full list. Currently available local styles:
-
-| style_id              | name_hint | Description                    |
-| --------------------- | --------- | ------------------------------ |
-| `7351316503771368713` | 红色花字1 | Red decorative style           |
-| `7187739440347958589` | 红色花字2 | Red decorative style (variant) |
-| `7127669365423508767` | 红色花字3 | Red decorative style (variant) |
-
-### Usage
+When the user asks for **styled titles, outlines, backgrounds, or shadows**, pass `pyJianYingDraft` styling objects into `add_text_simple()`.
 
 ```python
-project.add_styled_text(
-    text="This is styled!",
-    style_id="7351316503771368713",   # Pick from cloud_text_styles.csv
+project.add_text_simple(
+    text="Styled Title",
     start_time="5s",
     duration="3s",
-    transform_y=-0.8                  # Position
+    style=draft.TextStyle(size=10.0, bold=True, color=(1.0, 0.9, 0.2)),
+    border=draft.TextBorder(color=(0.0, 0.0, 0.0), alpha=1.0, width=40.0),
+    background=draft.TextBackground(color="#000000", alpha=0.6, round_radius=0.2),
+    shadow=draft.TextShadow(alpha=0.8, color=(0.0, 0.0, 0.0)),
+    clip_settings=draft.ClipSettings(transform_y=0.0),
+    anim_in="复古打字机",
 )
 ```
 
-### How It Works (Internal)
-1. A plain `TextSegment` is created (same as `add_text_simple`).
-2. On `project.save()`, the patching system injects the `effectStyle` (ID + local cache path) into the `draft_info.json`.
-3. Jianying resolves the effect style from your local JianYing installation/cache when rendering.
+> **Note**: `data/cloud_text_styles.csv` is an optional reference index of locally scanned style IDs (no standalone wrapper method is exposed in `JyProject`). Proprietary effect bundles are not shipped in this repository.
 
 ### AI Decision Guide
-- **User says "add subtitle / 字幕"** -> Use `add_text_simple()`.
-- **User says "add flower text / 花字 / styled text / decorative title"** -> Use `add_styled_text()`.
-- **User says "add text with effect"** -> Ask if they mean animation (use `anim_in` in `add_text_simple`) or visual style (use `add_styled_text`).
-
-### Adding New Flower Text Styles
-To add more styles:
-1. In Jianying, add the desired 花字 to any draft project.
-2. Run `python scripts/build_cloud_text_styles_library.py` to scan and index new style IDs.
-3. Update `data/cloud_text_styles.csv` with the new ID and a descriptive name.
+- **User says "add subtitle / 字幕"** -> Use `add_text_simple()` or `add_narrated_subtitles()`.
+- **User says "add styled title / outline / shadow / 标题样式"** -> Use `add_text_simple()` with `style`, `border`, `background`, `shadow`.
+- **User says "highlight keywords / 关键词高亮"** -> Use `add_rich_text()`.
+- **User says "add text animation / 文字动画"** -> Use `anim_in`, `anim_out`, or `anim_loop` in `add_text_simple()`.
 
 ## 3. Auto-Layering (Anti-Collision)
 
@@ -97,7 +80,7 @@ project.add_rich_text(
 
 **Note**: Highlighting is based on substring matching. If multiple matches exist, all will be highlighted.
 
-## 4. Importing SRT Subtitles
+## 5. Importing SRT Subtitles
 
 ```python
 project.import_srt(os.path.expanduser("~/assets/subs.srt"), track_name="Subtitles")

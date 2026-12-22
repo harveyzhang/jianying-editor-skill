@@ -1,5 +1,5 @@
 # JianYing Cloud Text Styles Library (Flower Text / 花字)
-# AI Guidance: Use style_id with project.add_styled_text(text, style_id, ...).
+# Reference index of locally scanned style IDs. For styled titles in JyProject, use project.add_text_simple() or project.add_rich_text().
 # Requires matching local JianYing cache or user-provided effect assets; proprietary assets are not bundled.
 # Schema: style_id,name_hint,categories
 style_id,name_hint,categories

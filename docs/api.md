@@ -22,6 +22,7 @@ JyProject(project_name: str, width: int = 1920, height: int = 1080, drafts_root:
 
 ### Core Lifecycle
 
+- `JyProject.from_template(template_name, new_project_name, drafts_root=None, overwrite=True)`: clone an existing draft safely without modifying the original template.
 - `save()`: persist and patch draft content.
 - `get_track_duration(track_name: str) -> int`: timeline end in microseconds.
 
@@ -36,6 +37,9 @@ JyProject(project_name: str, width: int = 1920, height: int = 1080, drafts_root:
 ### Text / Voice APIs
 
 - `add_text_simple(text, start_time=None, duration="3s", track_name="Subtitles", **kwargs)`
+- `add_rich_text(text, highlights, start_time=None, duration="3s", track_name="Subtitles", **kwargs)`
+- `import_srt(srt_path, track_name="Subtitles", **kwargs)`
+- `set_subtitle_keywords(keywords_config)`
 - `add_tts_intelligent(text, speaker="zh_male_huoli", start_time=None, track_name="AudioTrack")`
 - `add_narrated_subtitles(text, speaker="zh_female_xiaopengyou", start_time=None, track_name="Subtitles")`
 

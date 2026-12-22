@@ -374,6 +374,63 @@ class TestJyWrapper(unittest.TestCase):
         ):
             self.assertFalse(should_normalize_video_for_jianying("any.mp4"))
 
+    def test_25_import_srt_wrapper(self):
+        """测试 JyProject.import_srt 导入字幕并在缺失文件时抛出 FileNotFoundError"""
+        p = JyProject("TestImportSrt", drafts_root=self.test_output, overwrite=True)
+        srt_path = os.path.join(self.test_output, "sample.srt")
+        with open(srt_path, "w", encoding="utf-8") as f:
+            f.write(
+                "1\n00:00:00,000 --> 00:00:01,500\nFirst subtitle\n\n"
+                "2\n00:00:01,500 --> 00:00:03,000\nSecond subtitle\n"
+            )
+
+        p.import_srt(srt_path, track_name="Subtitles")
+        p.save()
+
+        sub_track = p.script.tracks.get("Subtitles")
+        self.assertIsNotNone(sub_track)
+        self.assertEqual(len(sub_track.segments), 2)
+
+        with self.assertRaises(FileNotFoundError):
+            p.import_srt(os.path.join(self.test_output, "missing.srt"), track_name="Subtitles")
+
+    def test_26_from_template_clones_existing_draft(self):
+        """测试 JyProject.from_template 安全克隆草稿及路径/重名校验"""
+        base = JyProject("TemplateBase", drafts_root=self.test_output, overwrite=True)
+        base.add_text_simple("Base title", "0s", "2s", track_name="Subtitles")
+        base.save()
+
+        cloned = JyProject.from_template(
+            "TemplateBase",
+            "ClonedDraft",
+            drafts_root=self.test_output,
+            overwrite=True,
+        )
+        cloned.add_text_simple("Cloned extra", "2s", "2s", track_name="Subtitles")
+        cloned.save()
+
+        base_info = find_draft_content_path(os.path.join(self.test_output, "TemplateBase"))
+        cloned_info = find_draft_content_path(os.path.join(self.test_output, "ClonedDraft"))
+        self.assertTrue(os.path.exists(base_info))
+        self.assertTrue(os.path.exists(cloned_info))
+        self.assertNotEqual(base_info, cloned_info)
+
+        with self.assertRaises(ValueError):
+            JyProject.from_template(
+                "../Escape",
+                "BadClone",
+                drafts_root=self.test_output,
+                overwrite=True,
+            )
+
+        with self.assertRaises(ValueError):
+            JyProject.from_template(
+                "TemplateBase",
+                "TemplateBase",
+                drafts_root=self.test_output,
+                overwrite=True,
+            )
+
     @classmethod
     def tearDownClass(cls):
         # 清理测试产物

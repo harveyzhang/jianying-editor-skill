@@ -100,7 +100,7 @@ def build_text_styles_library():
     with open(CSV_FILE, "w", encoding="utf-8", newline="") as f:
         f.write("# JianYing Cloud Text Styles Library (Flower Text IDs Scanned from Projects)\n")
         f.write(
-            "# AI Guidance: Use 'style_id' in add_styled_text(). If matching name found, use ID.\n"
+            "# Reference index of locally scanned style IDs. For styled titles in JyProject, use project.add_text_simple() or project.add_rich_text().\n"
         )
         f.write("# Schema: style_id,name_hint,categories\n")
 

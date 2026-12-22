@@ -1,0 +1,25 @@
+name: Question or Feature Request / 使用咨询或建议
+description: Ask a usage question or propose an improvement / 提问或提交功能建议
+labels: ["question"]
+body:
+  - type: input
+    id: topic
+    attributes:
+      label: Topic or Goal / 主题或目标
+      placeholder: "e.g. CapCut draft path setup / add helper API"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment / 环境信息（可选）
+      placeholder: "OS, client version, AI Agent, Python version"
+    validations:
+      required: false
+  - type: textarea
+    id: details
+    attributes:
+      label: Details / 详细说明
+      description: Share context, workflow goal, or examples.
+    validations:
+      required: true

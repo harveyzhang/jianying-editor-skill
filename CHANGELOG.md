@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.8.2 - 2026-12-21
+- **License, Docs & API Alignment**:
+  - Restored pure standard MIT text in `LICENSE` and moved third-party `pyJianYingDraft` Apache-2.0 attribution to `THIRD_PARTY_LICENSES.md` for clean GitHub SPDX detection.
+  - Added GitHub Issue Forms (`.github/ISSUE_TEMPLATE/bug_report.yml`, `question_or_feature.yml`, `config.yml`).
+  - Implemented `JyProject.import_srt()` (`scripts/core/text_ops.py`) and `JyProject.from_template()` (`scripts/core/project_base.py`) with path safety checks and unit tests (`test_25`, `test_26`).
+  - Fixed docs/API mismatches in `rules/text.md`, `rules/effects.md`, `rules/core.md`, `docs/api.md`, `data/cloud_text_styles.csv`, and `scripts/build_cloud_text_styles_library.py`; removed nonexistent `add_styled_text()` and `add_effect()` references and fixed YAML frontmatter typo in `rules/effects.md`.
+  - Added `tools/validate_docs_api.py` and wired it (plus `scripts/core/text_ops.py`) into `.github/workflows/ci.yml`.
+  - Updated `README.md` with CI/Release/MIT/Python badges, a short English summary, `npx skills add` installation option, and link to `THIRD_PARTY_LICENSES.md`.
+
 ## v1.8.1 - 2026-12-03
 - **Cross-Platform CI & Reliability Fixes**:
   - Handled missing `ffprobe` (`OSError`/`FileNotFoundError`) cleanly in `scripts/utils/media_normalizer.py` (`_probe_video`) with regression coverage in `tests/test_wrapper.py` (`test_24_video_normalizer_handles_missing_ffprobe`).

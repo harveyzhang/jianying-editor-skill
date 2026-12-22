@@ -45,13 +45,7 @@ project = JyProject.from_template("Master_Template", "Target_Customer_A")
 ```
 
 ### 2. Semantic Slot Replacement (Planned)
-> **注意**：以下方法尚未实现，计划中。目前请手动编辑 `draft_content.json` 或使用 `JyProject.from_template()` 后重新添加素材。
-
-```python
-# [TODO] 这些 API 尚在开发中
-# project.replace_material_by_name("Intro_Slot", "/path/to/video.mp4")
-# project.reconnect_all_assets("/path/to/local_media_root")
-```
+> **注意**：语义槽位替换与批量素材重连尚未在 `JyProject` 中实现。请先通过 `JyProject.from_template()` 克隆草稿，再使用标准 `JyProject` API（如 `add_media_safe`、`add_text_simple`、`import_srt`）添加或调整片段。
 
 ## Automated Exporting
 

@@ -196,7 +196,8 @@ class JyProjectBase:
         if issues_found:
             print("Timeline Audit highlighted potential duplication issues.")
 
-    def _sanitize_project_name(self, name: str) -> str:
+    @staticmethod
+    def _clean_project_name(name: str, root: str) -> str:
         cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", str(name)).strip().strip(".")
         cleaned = re.sub(r"\s+", " ", cleaned)
         while ".." in cleaned:
@@ -205,7 +206,7 @@ class JyProjectBase:
             raise ValueError("Invalid project_name: empty after sanitization.")
 
         # CapCut on macOS does not support non-ASCII / Chinese characters in draft folder paths
-        if is_capcut_root(getattr(self, "root", "")) and not cleaned.isascii():
+        if is_capcut_root(root) and not cleaned.isascii():
             ascii_slug = re.sub(r"[^\x00-\x7F]+", "_", cleaned).strip("_")
             if not ascii_slug:
                 ascii_slug = f"Draft_{int(time.time())}"
@@ -220,6 +221,34 @@ class JyProjectBase:
         if cleaned != name:
             print(f"[warn] project_name sanitized: '{name}' -> '{cleaned}'")
         return cleaned
+
+    def _sanitize_project_name(self, name: str) -> str:
+        return self._clean_project_name(name, getattr(self, "root", ""))
+
+    @classmethod
+    def from_template(
+        cls,
+        template_name: str,
+        new_project_name: str,
+        drafts_root: str = None,
+        overwrite: bool = True,
+    ):
+        """从现有草稿复制创建新项目，避免直接修改原模板草稿。"""
+        root = os.path.abspath(drafts_root or get_default_drafts_root())
+        template_path = os.path.abspath(os.path.normpath(os.path.join(root, str(template_name))))
+        if os.path.commonpath([root, template_path]) != root or template_path == root:
+            raise ValueError(f"Unsafe template_name detected: {template_name}")
+
+        safe_new_name = cls._clean_project_name(new_project_name, root)
+        new_path = os.path.abspath(os.path.normpath(os.path.join(root, safe_new_name)))
+        if os.path.commonpath([root, new_path]) != root:
+            raise ValueError(f"Unsafe new_project_name detected: {new_project_name}")
+        if new_path == template_path:
+            raise ValueError("new_project_name must differ from template_name")
+
+        df = draft.DraftFolder(root)
+        script = df.duplicate_as_template(template_name, safe_new_name, allow_replace=overwrite)
+        return cls(safe_new_name, drafts_root=root, overwrite=overwrite, script_instance=script)
 
     def _safe_join_root(self, *parts: str) -> str:
         target = os.path.abspath(os.path.normpath(os.path.join(self.root, *parts)))

@@ -1,5 +1,10 @@
 # 剪映 / CapCut AI 自动化剪辑 Skill (`jianying-editor-skill`)
 
+[![CI](https://github.com/harveyzhang/jianying-editor-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/harveyzhang/jianying-editor-skill/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/harveyzhang/jianying-editor-skill)](https://github.com/harveyzhang/jianying-editor-skill/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+![Python 3.10–3.12](https://img.shields.io/badge/Python-3.10--3.12-blue.svg)
+
 ![封面图](assets/cover.png)
 
 > **社区安全清理与延续说明（原始作者 `luoluoluo22`，MIT License）**
@@ -19,6 +24,8 @@
 这是一个面向 AI Coding Agent 的视频剪辑自动化 Skill。通过自然语言告诉 AI 你的剪辑意图，AI 可以调用封装好的 Python 接口自动搭建剪映 / CapCut 草稿工程（多轨时间轴、Edge TTS 配音、对齐字幕、转场滤镜、关键帧、网页动效录屏等）。
 
 支持主流 AI Agents：**Claude Code / Codex / Antigravity / Cursor / Trae / OpenCode**。
+
+> **English Summary**: A clean, MIT-licensed community continuation of `jianying-editor-skill` (originally by `luoluoluo22`) for automating **JianYing Pro** (5.9/6.x plaintext drafts) and **macOS CapCut** (experimental) via Python (`JyProject`). Supports multi-track timelines, Edge TTS voiceover & subtitle alignment, SRT import, template cloning, transitions/effects, keyframes, and Web-to-Video recording across **Claude Code, Codex, Antigravity, Cursor, Trae, and OpenCode**.
 
 ## 平台支持与能力边界（请先阅读）
 
@@ -54,6 +61,14 @@
 ## 🚀 快速开始 (Quick Start)
 
 ### 1. 安装 Skill 到你的 AI Agent
+
+**方式 A：通过 `skills` CLI 一键安装（推荐）**
+
+```bash
+npx skills add harveyzhang/jianying-editor-skill
+```
+
+**方式 B：手动 `git clone` 到对应 Agent Skill 目录**
 
 根据你使用的 AI Agent，将本仓库克隆到对应 Skill 目录（支持项目级或全局级）：
 
@@ -156,6 +171,7 @@ playwright install chromium
 
 完整变更请查看 [CHANGELOG.md](CHANGELOG.md) 与 [VERSION](VERSION)。
 
+- **v1.8.2 (2026-12-21)**：开源规范与 API 一致性加固——拆分 `THIRD_PARTY_LICENSES.md` 恢复 GitHub 标准 MIT 识别；新增 GitHub Issue 模板；补齐 `JyProject.import_srt()` 与 `JyProject.from_template()` 封装；修复 `rules/text.md`、`rules/effects.md`、`rules/core.md`、`data/cloud_text_styles.csv` 与代码方法名不一致问题，并新增 `tools/validate_docs_api.py` 纳入三端 CI；优化 README 首屏徽章、英文简介与 `npx skills add` 安装方式。
 - **v1.8.1 (2026-12-03)**：跨平台稳定性修复——修复无 `ffprobe` 环境下的降级逻辑与 Windows 控制台 UTF-8 输出兼容性，并精简文档兼容说明。
 - **v1.8.0 (2026-12-03)**：社区安全清理与合规延续版——移除 `is.gd` 远程执行、非公开远程接口、硬编码设备标识与专有资源；扩展全主流 AI Agent 支持与跨平台 CI；吸收并修复 PR #1 的 macOS CapCut 适配。
 - **v1.7.0 (2026-09-11)**：剪映 5.9+ 媒体自包含与防丢修复（`#23`）、macOS 沙盒与 `ffprobe` 兜底及 19 项单测（`#20`）。
@@ -219,7 +235,7 @@ playwright install chromium
 
 ## 🙏 致谢与开源协议 (Acknowledgements & License)
 
-- **本项目许可**：本项目基于 [MIT License](LICENSE) 开源（保留原作者 `luoluoluo22` 版权声明）。
+- **本项目许可**：本项目基于 [MIT License](LICENSE) 开源（保留原作者 `luoluoluo22` 版权声明）；第三方组件许可汇总见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。
 - **底层依赖致谢**：本项目底层草稿数据映射与基础控制层内嵌并适配了开源项目 [**pyJianYingDraft**](https://github.com/GuanYixuan/pyJianYingDraft)（作者：[GuanYixuan (管奕轩)](https://github.com/GuanYixuan)）。
   - 该底层模块遵循 [Apache License 2.0](scripts/vendor/pyJianYingDraft/LICENSE)；
   - 修改说明详见 [scripts/vendor/README.md](scripts/vendor/README.md)。

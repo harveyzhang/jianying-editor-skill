@@ -37,7 +37,15 @@ class TextOpsMixin:
         anim_loop_duration = kwargs.pop("anim_loop_duration", None)
 
         # 仅透传 TextSegment 支持的字段
-        allowed_keys = {"font", "style", "clip_settings", "border", "background", "shadow", "rich_spans"}
+        allowed_keys = {
+            "font",
+            "style",
+            "clip_settings",
+            "border",
+            "background",
+            "shadow",
+            "rich_spans",
+        }
         text_kwargs = {k: v for k, v in kwargs.items() if k in allowed_keys}
         # 统一默认字幕样式：字号 5 + 黑色描边
         if "style" not in text_kwargs:
@@ -109,6 +117,17 @@ class TextOpsMixin:
     def set_subtitle_keywords(self, keywords_config: dict):
         """设置字幕关键词高亮配置，注入 draft_info.json 的 config 节点"""
         self.script.subtitle_keywords_config = keywords_config
+
+    def import_srt(
+        self,
+        srt_path: str,
+        track_name: str = "Subtitles",
+        **kwargs,
+    ):
+        """导入 SRT 字幕文件到指定文本轨道，底层委托给 ScriptFile.import_srt。"""
+        if not srt_path or not os.path.exists(srt_path):
+            raise FileNotFoundError(f"SRT file not found: {srt_path}")
+        return self.script.import_srt(srt_path, track_name, **kwargs)
 
     def add_narrated_subtitles(
         self,

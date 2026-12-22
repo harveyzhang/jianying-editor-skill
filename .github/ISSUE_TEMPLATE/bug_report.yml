@@ -1,0 +1,67 @@
+name: Bug Report / 问题反馈
+description: Report a bug or compatibility issue / 反馈运行错误或兼容性问题
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈问题！请尽量提供完整环境信息，方便快速复现和排查。
+        Thanks for reporting! Sharing environment details helps reproduce and fix issues faster.
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System / 操作系统
+      options:
+        - macOS
+        - Windows
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: client_version
+    attributes:
+      label: Client & Version / 客户端及版本
+      placeholder: "e.g. JianYing Pro 5.9 / 6.x or CapCut macOS x.y"
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: AI Agent
+      options:
+        - Claude Code
+        - Codex
+        - Antigravity
+        - Cursor
+        - Trae
+        - OpenCode
+        - Direct Python
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: python_version
+    attributes:
+      label: Python Version / Python 版本
+      placeholder: "e.g. 3.12"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce & Expected vs Actual / 复现步骤与现象
+      description: Please describe how to reproduce the issue, what you expected, and what actually happened.
+      placeholder: |
+        1. Command or script run:
+        2. Expected behavior:
+        3. Actual behavior:
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / 诊断日志（可选）
+      description: Paste relevant traceback or output from `python scripts/api_validator.py --json`.
+      render: text
+    validations:
+      required: false

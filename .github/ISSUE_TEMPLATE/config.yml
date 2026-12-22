@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: README & Platform Support / 说明与平台支持
+    url: https://github.com/harveyzhang/jianying-editor-skill/blob/main/README.md
+    about: Check supported environments, install instructions, and FAQ first.
+  - name: Usage Guide / 使用指南
+    url: https://github.com/harveyzhang/jianying-editor-skill/blob/main/usage.md
+    about: Natural language examples and common workflows.
