@@ -19,9 +19,9 @@ For generic editing requests, always follow the "Quick Edit Runtime Template" an
 ## 🚨 重要开发原则 (CRITICAL DEVELOPER RULES)
 1. **脚本位置**：**禁止在 Skill 内部目录创建剪辑脚本**。所有的剪辑逻辑实现代码（`.py` 脚本）必须存放在用户当前项目的**根目录**（或项目工作目录），以保持 Skill 库的纯净和可升级性。
 2. **版本、平台与合规边界**：
-   - **双平台适配**：草稿生成支持 Windows 与 macOS（含路径探测、`ffprobe` 兜底、`hevc` 免转码与 macOS CapCut 实验性兼容）；若本机同时安装剪映和 CapCut，可通过 `JY_TARGET_APP=jianying` 或 `capcut` 显式指定目标应用。
-   - **Auto-healing**：面向剪映 5.9 / 6.x 明文 `draft_info.json` 架构设计；若草稿损坏，使用 `overwrite=True` 初始化 `JyProject` 可自动修复。
-   - **导出边界**：UI 自动导出仅支持 Windows 5.9 及更低版本；macOS 与新版客户端生成草稿后需在应用内手动导出。
+   - **双平台适配**：草稿生成支持 Windows 与 macOS（含路径探测、`ffprobe` 兜底、`hevc` 免转码、macOS 剪映专业版 `12.0.0` 新建草稿实测兼容与 macOS CapCut 实验性兼容）；若本机同时安装剪映和 CapCut，可通过 `JY_TARGET_APP=jianying` 或 `capcut` 显式指定目标应用。
+   - **Auto-healing 与二次读取边界**：新建草稿面向明文 `draft_info.json` 架构设计（已实测 macOS 剪映 `12.0.0` 可直接打开并导出）；`draft_inspector.py` 与 `from_template()` 等二次读取能力仅适用于尚未被新版客户端重新保存的明文草稿。若草稿损坏，使用 `overwrite=True` 初始化 `JyProject` 可自动修复。
+   - **导出边界**：`scripts/auto_exporter.py` 支持 Windows `<= 5.9`（UI Automation）与 macOS 剪映专业版 `12.0.0`（实验性，原生 `osascript` + `CoreGraphics`，零重依赖，需辅助功能权限并自动将默认 `.mov` 无损转封装为 `.mp4`）；若宿主无辅助功能权限，也可由用户手动导出或交由具备 GUI / Computer Use 能力的宿主 Agent 接力完成。
 3. **配音与素材选择**：
    - **配音**：默认使用公开稳定的 `edge-tts`（`add_tts_intelligent` / `add_narrated_subtitles`），支持直接传入 Edge Neural 音色名（如 `zh-CN-YunxiNeural`、`zh-CN-XiaoxiaoNeural`）或旧别名；非公开远程 SAMI 接口已移除。
    - **音乐与素材**：优先使用用户提供的本地音视频文件（`add_media_safe` / `add_audio_safe`）、Skill 自带演示素材（`assets/`），或通过 `sync_jy_assets.py` 扫描本机已下载的合法缓存；**不再通过非公开云接口按 ID 自动拉取远程素材**。

@@ -56,6 +56,17 @@ You can trigger a headless export (using `uiautomation`) without manual clicking
 python <SKILL_ROOT>/scripts/auto_exporter.py "ProjectName" "custom_output.mp4" --res 1080 --fps 60
 ```
 
+### macOS Auto-Export (Experimental, Native)
+
+On macOS (verified on JianYing Pro `12.0.0`), `scripts/auto_exporter.py` now drives the export flow natively using Python stdlib (`osascript` + `ctypes` CoreGraphics) with zero extra dependencies:
+
+1. Targets the main `VideoFusion-macOS` process (not `VideoFusion-macOSTrayHelper`).
+2. Opens the target draft card (`HomePageDraft` preceding `HomePageDraftTitle:<ProjectName>`).
+3. Invokes native menu bar `文件 -> 导出` and clicks `ExportOkBtn` center bounds.
+4. Waits for `automationcloseBtn` plus a stable freshly written export file, dismisses the dialog, and remuxes `.mov` to `.mp4` via `ffmpeg -c copy` when `.mp4` is requested.
+
+Requires macOS **Accessibility** permission for the calling Terminal/IDE (returns exit code `2`, `accessibility_permission_required` otherwise). Host Agents with GUI / Computer Use capabilities can also run the same 4 steps as a fallback if needed.
+
 ## Constraints
 
 - **Draft Recognition**: The wrapper automatically handles `DraftFolder` structure. Do not manually manipulate `draft_content.json` unless you know exactly what you are doing.

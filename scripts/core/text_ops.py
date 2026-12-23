@@ -1,4 +1,5 @@
 import asyncio
+import copy
 import os
 import re
 import threading
@@ -35,6 +36,8 @@ class TextOpsMixin:
         anim_in_duration = kwargs.pop("anim_in_duration", None)
         anim_out_duration = kwargs.pop("anim_out_duration", None)
         anim_loop_duration = kwargs.pop("anim_loop_duration", None)
+        font_size = kwargs.pop("font_size", None)
+        color_rgb = kwargs.pop("color_rgb", None)
 
         # 仅透传 TextSegment 支持的字段
         allowed_keys = {
@@ -49,7 +52,10 @@ class TextOpsMixin:
         text_kwargs = {k: v for k, v in kwargs.items() if k in allowed_keys}
         # 统一默认字幕样式：字号 5 + 黑色描边
         if "style" not in text_kwargs:
-            text_kwargs["style"] = draft.TextStyle(size=5.0)
+            style_kwargs = {"size": float(font_size) if font_size is not None else 5.0}
+            if color_rgb is not None:
+                style_kwargs["color"] = tuple(color_rgb)
+            text_kwargs["style"] = draft.TextStyle(**style_kwargs)
         if "border" not in text_kwargs:
             text_kwargs["border"] = draft.TextBorder(color=(0.0, 0.0, 0.0), alpha=1.0, width=40.0)
         if "clip_settings" not in text_kwargs:
@@ -87,31 +93,40 @@ class TextOpsMixin:
         添加富文本字幕，支持按关键词高亮。
         highlights 格式: [{"word": "99%", "color": (1,0,0), "bold": True}, ...]
         """
-        spans = []
-        for h in highlights:
+        # 按字符计算覆盖样式，再合并为覆盖全文 [0, len(text)] 的连续区间，
+        # 避免未高亮文字缺少样式区间而被客户端以默认大字号渲染。
+        char_overrides = [{} for _ in range(len(text))]
+        for h in highlights or []:
             word = h.get("word")
             if not word:
                 continue
-
+            override = {
+                k: h[k]
+                for k in ("color", "size", "bold", "italic", "underline")
+                if h.get(k) is not None
+            }
             start = 0
             while True:
                 idx = text.find(word, start)
                 if idx == -1:
                     break
-
-                span = draft.RichTextSpan(
-                    idx,
-                    idx + len(word),
-                    color=h.get("color"),
-                    size=h.get("size"),
-                    bold=h.get("bold"),
-                    italic=h.get("italic"),
-                    underline=h.get("underline"),
-                )
-                spans.append(span)
+                for pos in range(idx, idx + len(word)):
+                    char_overrides[pos].update(override)
                 start = idx + len(word)
 
-        kwargs["rich_spans"] = spans
+        spans = []
+        if text:
+            seg_start = 0
+            seg_style = char_overrides[0]
+            for i in range(1, len(text)):
+                if char_overrides[i] != seg_style:
+                    spans.append(draft.RichTextSpan(seg_start, i, **seg_style))
+                    seg_start = i
+                    seg_style = char_overrides[i]
+            spans.append(draft.RichTextSpan(seg_start, len(text), **seg_style))
+
+        if spans:
+            kwargs["rich_spans"] = spans
         return self.add_text_simple(text, start_time, duration, track_name, **kwargs)
 
     def set_subtitle_keywords(self, keywords_config: dict):
@@ -135,10 +150,13 @@ class TextOpsMixin:
         speaker: str = "zh_female_xiaopengyou",
         start_time: Union[str, int] = None,
         track_name: str = "Subtitles",
+        clip_settings=None,
     ):
         if start_time is None:
             start_time = self.get_track_duration(track_name)
         curr_us = safe_tim(start_time)
+        if clip_settings is None:
+            clip_settings = draft.ClipSettings(transform_y=-0.8)
         chosen_backend = None
 
         parts = [p for p in re.split(r"([，。！？、\n\r]+)", text) if p.strip()]
@@ -166,8 +184,6 @@ class TextOpsMixin:
                 if chosen_backend is None:
                     chosen_backend = backend_used
                 actual_dur_us = audio_seg.target_timerange.duration
-                # 默认设置为屏幕底部 (transform_y=-0.8)
-                clip_settings = draft.ClipSettings(transform_y=-0.8)
                 subtitle_style = draft.TextStyle(size=5.0)
                 subtitle_border = draft.TextBorder(color=(0.0, 0.0, 0.0), alpha=1.0, width=40.0)
                 self.add_text_simple(
@@ -175,7 +191,7 @@ class TextOpsMixin:
                     start_time=curr_us,
                     duration=actual_dur_us,
                     track_name=track_name,
-                    clip_settings=clip_settings,
+                    clip_settings=copy.deepcopy(clip_settings),
                     style=subtitle_style,
                     border=subtitle_border,
                 )
@@ -207,7 +223,7 @@ class TextOpsMixin:
 
         temp_dir = os.path.join(self.root, self.name, "temp_assets")
         os.makedirs(temp_dir, exist_ok=True)
-        output_file = os.path.join(temp_dir, f"tts_{uuid.uuid4().hex[:8]}.ogg")
+        output_file = os.path.join(temp_dir, f"tts_{uuid.uuid4().hex[:8]}.mp3")
 
         async def _generate():
             return await generate_voice_with_meta(
@@ -264,7 +280,7 @@ class TextOpsMixin:
 
         temp_dir = os.path.join(self.root, self.name, "temp_assets")
         os.makedirs(temp_dir, exist_ok=True)
-        output_file = os.path.join(temp_dir, f"tts_{uuid.uuid4().hex[:8]}.ogg")
+        output_file = os.path.join(temp_dir, f"tts_{uuid.uuid4().hex[:8]}.mp3")
         actual_path = await generate_voice(text, output_file, speaker)
         if not actual_path:
             return None

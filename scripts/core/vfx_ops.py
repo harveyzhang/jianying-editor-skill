@@ -18,6 +18,8 @@ class VfxOpsMixin:
         
         seg = draft.EffectSegment(eff_type, draft.Timerange(safe_tim(start_time), safe_tim(duration)))
         self.script.add_segment(seg, track_name)
+        if getattr(seg, "effect_inst", None) and seg.effect_inst not in self.script.materials:
+            self.script.materials.video_effects.append(seg.effect_inst)
         return seg
 
     def add_transition_simple(

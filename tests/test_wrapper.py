@@ -431,6 +431,160 @@ class TestJyWrapper(unittest.TestCase):
                 overwrite=True,
             )
 
+    def test_27_add_rich_text_covers_full_text_range(self):
+        """测试 add_rich_text 生成覆盖全文的连续样式区间，未高亮文字保持基础字号"""
+        p = JyProject("TestRichFull", drafts_root=self.test_output, overwrite=True)
+        text = "支持 macOS 剪映 12.0 自动化草稿"
+        seg = p.add_rich_text(
+            text,
+            highlights=[{"word": "12.0", "color": (1.0, 0.85, 0.2), "bold": True}],
+            font_size=6.0,
+        )
+        styles = json.loads(seg.export_material()["content"])["styles"]
+        idx = text.find("12.0")
+        self.assertEqual(
+            [s["range"] for s in styles],
+            [[0, idx], [idx, idx + 4], [idx + 4, len(text)]],
+        )
+        for s in styles:
+            self.assertEqual(s["size"], 6.0)
+        self.assertTrue(styles[1]["bold"])
+        self.assertEqual(styles[1]["fill"]["content"]["solid"]["color"], [1.0, 0.85, 0.2])
+        for s in (styles[0], styles[2]):
+            self.assertFalse(s["bold"])
+            self.assertEqual(s["fill"]["content"]["solid"]["color"], [1.0, 1.0, 1.0])
+
+    def test_28_tts_output_uses_clean_mp3_extension(self):
+        """测试 Edge TTS 输出路径为干净的 .mp3 而非 .ogg.mp3"""
+        import types
+
+        class FakeCommunicate:
+            def __init__(self, text, voice):
+                pass
+
+            async def save(self, path):
+                with open(path, "wb") as f:
+                    f.write(b"")
+
+        fake_module = types.SimpleNamespace(Communicate=FakeCommunicate)
+        out_ogg = os.path.join(self.test_output, "sample.ogg")
+        with patch.dict(sys.modules, {"edge_tts": fake_module}):
+            res = asyncio.run(generate_voice_with_meta("你好", out_ogg))
+        self.assertEqual(res, (os.path.join(self.test_output, "sample.mp3"), "edge"))
+
+    def test_29_jianying_metadata_patches_duration_without_capcut_signature(self):
+        """测试剪映专业版草稿保存后补齐时长元数据且不写入 CapCut 签名"""
+        jy_root = os.path.join(
+            self.test_output, "JianyingPro", "User Data", "Projects", "com.lveditor.draft"
+        )
+        env_clean = {k: v for k, v in os.environ.items() if k != "JY_TARGET_APP"}
+        with patch.dict(os.environ, env_clean, clear=True):
+            p = JyProject("MetaDuration", drafts_root=jy_root, overwrite=True)
+            p.add_text_simple("meta", "0s", "3s")
+            p.save()
+        with open(os.path.join(p.draft_dir, "draft_meta_info.json"), "r", encoding="utf-8") as f:
+            meta = json.load(f)
+        self.assertGreaterEqual(meta["tm_duration"], 3_000_000)
+        with open(find_draft_content_path(p.draft_dir), "r", encoding="utf-8") as f:
+            info = json.load(f)
+        self.assertNotEqual(info.get("platform", {}).get("app_source"), "cc")
+
+    def test_30_media_ops_forwards_speed_volume_and_clip_settings(self):
+        """测试 add_clip / add_media_safe / add_audio_safe 正确透传 speed/volume/clip_settings"""
+        video_path = os.path.join(skill_root, "assets", "video.mp4")
+        cover_path = os.path.join(skill_root, "assets", "cover.png")
+        audio_path = os.path.join(skill_root, "assets", "audio.mp3")
+        p = JyProject("TestMediaKwargs", drafts_root=self.test_output, overwrite=True)
+
+        vseg = p.add_clip(
+            video_path,
+            source_start="1s",
+            duration="2s",
+            target_start="0s",
+            speed=2.0,
+            volume=0.4,
+            clip_settings=draft.ClipSettings(scale_x=0.5, scale_y=0.5),
+        )
+        self.assertIsNotNone(vseg)
+        self.assertEqual(vseg.target_timerange.duration, 1_000_000)
+        self.assertEqual(vseg.source_timerange.start, 1_000_000)
+        self.assertEqual(vseg.source_timerange.duration, 2_000_000)
+        self.assertEqual(vseg.speed.speed, 2.0)
+        self.assertEqual(vseg.volume, 0.4)
+        self.assertEqual(vseg.clip_settings.scale_x, 0.5)
+
+        pip = p.add_media_safe(
+            cover_path,
+            start_time="0s",
+            duration="3s",
+            track_name="PiP",
+            clip_settings=draft.ClipSettings(
+                scale_x=0.35, scale_y=0.35, transform_x=0.5, transform_y=0.5
+            ),
+        )
+        self.assertIsNotNone(pip)
+        self.assertEqual(pip.material_instance.material_type, "photo")
+        self.assertEqual(pip.target_timerange.duration, 3_000_000)
+        self.assertEqual(pip.clip_settings.scale_x, 0.35)
+
+        aseg = p.add_audio_safe(
+            audio_path,
+            start_time="0s",
+            duration="3s",
+            volume=0.25,
+            speed=1.5,
+        )
+        self.assertIsNotNone(aseg)
+        self.assertEqual(aseg.volume, 0.25)
+        self.assertEqual(aseg.speed.speed, 1.5)
+        self.assertEqual(aseg.target_timerange.duration, 2_000_000)
+
+        with self.assertRaises(ValueError):
+            p.add_clip(video_path, source_start="0s", duration="1s", speed=0)
+
+    def test_31_video_keyframes_and_scene_effect(self):
+        """测试视频关键帧缩放与画面特效写入草稿 JSON"""
+        video_path = os.path.join(skill_root, "assets", "video.mp4")
+        p = JyProject("TestKeyframesFx", drafts_root=self.test_output, overwrite=True)
+        seg = p.add_clip(video_path, source_start="0s", duration="2s", target_start="0s")
+        self.assertIsNotNone(seg)
+        seg.add_keyframe(draft.KeyframeProperty.uniform_scale, 0, 1.0)
+        seg.add_keyframe(draft.KeyframeProperty.uniform_scale, 2_000_000, 1.4)
+        eff = p.add_effect_simple("CCD闪光", start_time="0s", duration="2s")
+        self.assertIsNotNone(eff)
+        p.save()
+
+        info_path = find_draft_content_path(p.draft_dir)
+        with open(info_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        self.assertTrue(len(data.get("materials", {}).get("video_effects", [])) >= 1)
+        video_tracks = [t for t in data.get("tracks", []) if t.get("type") == "video"]
+        self.assertTrue(video_tracks)
+        kf_refs = video_tracks[0]["segments"][0].get("common_keyframes", [])
+        self.assertTrue(len(kf_refs) >= 1)
+
+    def test_32_auto_exporter_platform_dispatch(self):
+        """测试 auto_exporter 按平台正确分派 Linux 与 macOS 分支"""
+        import auto_exporter
+
+        with patch("sys.platform", "linux"):
+            code, res = auto_exporter.auto_export("Demo", "out.mp4")
+            self.assertEqual(code, 2)
+            self.assertEqual(res["code"], "unsupported_platform")
+
+        with (
+            patch("sys.platform", "darwin"),
+            patch.object(
+                auto_exporter,
+                "_auto_export_macos",
+                return_value=(0, {"ok": True, "code": "ok"}),
+            ) as mock_mac,
+        ):
+            code, res = auto_exporter.auto_export("Demo", "out.mp4")
+            self.assertEqual(code, 0)
+            self.assertTrue(res["ok"])
+            mock_mac.assert_called_once_with("Demo", "out.mp4", None, None)
+
     @classmethod
     def tearDownClass(cls):
         # 清理测试产物

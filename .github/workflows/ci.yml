@@ -29,14 +29,14 @@ jobs:
           pip install -r requirements.txt ruff black
 
       - name: Lint
-        run: ruff check scripts/api_validator.py scripts/asset_search.py scripts/auto_exporter.py scripts/build_cloud_music_library.py scripts/build_cloud_text_styles_library.py scripts/cloud_manager.py scripts/universal_tts.py scripts/utils/cli_protocol.py scripts/utils/config.py scripts/utils/env_setup.py scripts/utils/errors.py scripts/utils/formatters.py scripts/utils/logging_utils.py scripts/utils/media_normalizer.py scripts/utils/skill_path.py scripts/core/project_base.py scripts/core/text_ops.py scripts/core/mocking_ops.py tests/test_wrapper.py tools/check_repo_hygiene.py tools/validate_data_schema.py tools/validate_docs_api.py
+        run: ruff check scripts/api_validator.py scripts/asset_search.py scripts/auto_exporter.py scripts/build_cloud_music_library.py scripts/build_cloud_text_styles_library.py scripts/cloud_manager.py scripts/universal_tts.py scripts/utils/cli_protocol.py scripts/utils/config.py scripts/utils/env_setup.py scripts/utils/errors.py scripts/utils/formatters.py scripts/utils/logging_utils.py scripts/utils/media_normalizer.py scripts/utils/skill_path.py scripts/core/media_ops.py scripts/core/project_base.py scripts/core/text_ops.py scripts/core/mocking_ops.py tests/test_wrapper.py tools/check_repo_hygiene.py tools/validate_data_schema.py tools/validate_docs_api.py
 
       - name: Run unit tests
         run: python -m unittest -v
         working-directory: tests
 
       - name: Format check
-        run: black --check scripts/api_validator.py scripts/asset_search.py scripts/auto_exporter.py scripts/build_cloud_music_library.py scripts/build_cloud_text_styles_library.py scripts/cloud_manager.py scripts/universal_tts.py scripts/utils/cli_protocol.py scripts/utils/config.py scripts/utils/env_setup.py scripts/utils/errors.py scripts/utils/formatters.py scripts/utils/logging_utils.py scripts/utils/media_normalizer.py scripts/utils/skill_path.py scripts/core/project_base.py scripts/core/text_ops.py scripts/core/mocking_ops.py tests/test_wrapper.py tools/check_repo_hygiene.py tools/validate_data_schema.py tools/validate_docs_api.py
+        run: black --check scripts/api_validator.py scripts/asset_search.py scripts/auto_exporter.py scripts/build_cloud_music_library.py scripts/build_cloud_text_styles_library.py scripts/cloud_manager.py scripts/universal_tts.py scripts/utils/cli_protocol.py scripts/utils/config.py scripts/utils/env_setup.py scripts/utils/errors.py scripts/utils/formatters.py scripts/utils/logging_utils.py scripts/utils/media_normalizer.py scripts/utils/skill_path.py scripts/core/media_ops.py scripts/core/project_base.py scripts/core/text_ops.py scripts/core/mocking_ops.py tests/test_wrapper.py tools/check_repo_hygiene.py tools/validate_data_schema.py tools/validate_docs_api.py
 
       - name: Repo hygiene
         run: python tools/check_repo_hygiene.py

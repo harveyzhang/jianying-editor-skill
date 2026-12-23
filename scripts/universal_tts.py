@@ -20,8 +20,8 @@ async def _run_edge_tts(text: str, output_file: str, voice: str = "zh-CN-YunxiNe
         import edge_tts
 
         actual_path = output_file
-        if output_file.endswith(".ogg") and not output_file.endswith(".mp3"):
-            actual_path = output_file + ".mp3"
+        if output_file.lower().endswith(".ogg"):
+            actual_path = output_file[:-4] + ".mp3"
 
         communicate = edge_tts.Communicate(text, voice)
         await communicate.save(actual_path)
@@ -85,4 +85,4 @@ async def generate_voice(
 
 
 if __name__ == "__main__":
-    asyncio.run(generate_voice("测试智能配音系统集成成功。", "test.ogg"))
+    asyncio.run(generate_voice("测试智能配音系统集成成功。", "test.mp3"))

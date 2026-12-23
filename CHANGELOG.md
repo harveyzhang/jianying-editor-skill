@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.9.0 - 2026-12-22
+- **macOS JianYing Pro `12.0.0` Full Editing Verification & Native Auto-Export**:
+  - Fixed `add_media_safe()`, `add_audio_safe()`, and `_add_video_safe()` in `scripts/core/media_ops.py` dropping `**kwargs` (`speed`, `volume`, `change_pitch`, `clip_settings`, `source_start`); added `speed > 0` validation.
+  - Fixed `add_effect_simple()` in `scripts/core/vfx_ops.py` to register `seg.effect_inst` in `materials.video_effects` so scene effects are persisted into `draft_info.json`.
+  - Added native zero-dependency macOS auto-export (`_auto_export_macos`) in `scripts/auto_exporter.py` using stdlib `osascript` + `ctypes` CoreGraphics (`HomePageDraft` -> `文件 -> 导出` -> `ExportOkBtn` -> `automationcloseBtn`, with optional `ffmpeg -c copy` remux to `.mp4` and clear `accessibility_permission_required` diagnostics).
+  - Fixed `add_rich_text()` in `scripts/core/text_ops.py` to emit contiguous full-range `[0, len(text)]` style spans so non-highlighted characters keep the base font size instead of falling back to oversized rendering in JianYing Pro `12.0.0`.
+  - Forwarded optional `font_size` and `color_rgb` kwargs in `add_text_simple()`, and added optional `clip_settings` parameter (with deep copy per cue) to `add_narrated_subtitles()` so narration subtitles can avoid overlapping SRT tracks.
+  - Fixed Edge-TTS double `.ogg.mp3` filename suffix in `scripts/universal_tts.py` and `scripts/core/text_ops.py` (now produces clean `.mp3`).
+  - Split `_patch_draft_metadata()` from `_patch_capcut_metadata()` in `scripts/core/mocking_ops.py` (and called it in `scripts/jy_wrapper.py`) so both JianYing Pro and CapCut drafts receive duration, material size, and default cover metadata without injecting CapCut signatures into JianYing drafts.
+  - Improved `scripts/draft_inspector.py` non-plaintext JSON error message to clearly state that `draft_inspector` reads plaintext JSON drafts only.
+  - Added regression unit tests `test_27`–`test_32` covering rich-text spans, clean `.mp3` TTS suffix, JianYing metadata patching, `media_ops` kwargs forwarding, keyframes/effects JSON output, and `auto_exporter` platform dispatch (32/32 tests passing).
+  - Updated `README.md`, `SKILL.md`, `rules/core.md`, and `.github/workflows/ci.yml` (including `scripts/core/media_ops.py`).
+
 ## v1.8.2 - 2026-12-21
 - **License, Docs & API Alignment**:
   - Restored pure standard MIT text in `LICENSE` and moved third-party `pyJianYingDraft` Apache-2.0 attribution to `THIRD_PARTY_LICENSES.md` for clean GitHub SPDX detection.

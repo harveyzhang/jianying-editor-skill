@@ -74,7 +74,10 @@ def cmd_show(root: str, name: Optional[str], path: Optional[str], kind: str) -> 
 
         return _ok(data)
     except json.JSONDecodeError as e:
-        return _err("invalid_json", f"JSON decode failed: {e}")
+        return _err(
+            "invalid_json",
+            f"Draft file is not plaintext JSON (may have been re-saved by a newer client version); draft_inspector only reads plaintext JSON drafts. ({e})",
+        )
     except OSError as e:
         return _err("io_error", str(e))
 

@@ -1,7 +1,7 @@
 import hashlib
 import os
 import shutil
-import sys
+import sys  # noqa: F401 - retained for backward compatibility with test patches
 from typing import Union
 
 import pyJianYingDraft as draft
@@ -48,10 +48,22 @@ class MediaOpsMixin:
         media_path = self._stage_local_asset(media_path)
 
         if ext in [".mp3", ".wav", ".aac", ".flac", ".m4a", ".ogg"]:
-            return self.add_audio_safe(media_path, start_time, duration, track_name or "AudioTrack")
+            return self.add_audio_safe(
+                media_path,
+                start_time,
+                duration,
+                track_name or "AudioTrack",
+                source_start=source_start,
+                **kwargs,
+            )
 
         return self._add_video_safe(
-            media_path, start_time, duration, track_name or "VideoTrack", source_start=source_start
+            media_path,
+            start_time,
+            duration,
+            track_name or "VideoTrack",
+            source_start=source_start,
+            **kwargs,
         )
 
     def _stage_local_asset(self, media_path: str, subdir: str = "materials") -> str:
@@ -115,10 +127,29 @@ class MediaOpsMixin:
             return None
 
         start_us = safe_tim(start_time)
-        actual_duration = self._calculate_duration(duration, phys_duration)
+        source_start = kwargs.pop("source_start", 0)
+        src_start_us = safe_tim(source_start)
+        seg_kwargs = {
+            k: v
+            for k, v in kwargs.items()
+            if k in {"speed", "volume", "change_pitch"} and v is not None
+        }
+        if "speed" in seg_kwargs:
+            spd = float(seg_kwargs["speed"])
+            if spd <= 0:
+                raise ValueError("speed must be > 0")
+            seg_kwargs["speed"] = spd
+        if "volume" in seg_kwargs:
+            seg_kwargs["volume"] = float(seg_kwargs["volume"])
+
+        available_dur = max(0, phys_duration - src_start_us)
+        actual_duration = self._calculate_duration(duration, available_dur)
 
         seg = draft.AudioSegment(
-            mat, trange(start_us, actual_duration), source_timerange=trange(0, actual_duration)
+            mat,
+            trange(start_us, actual_duration),
+            source_timerange=trange(src_start_us, actual_duration),
+            **seg_kwargs,
         )
         target_track = self._find_available_audio_track_name(track_name, seg)
         self.script.add_segment(seg, target_track)
@@ -157,12 +188,27 @@ class MediaOpsMixin:
 
         start_us = safe_tim(start_time)
         src_start_us = safe_tim(source_start)
-        actual_duration = self._calculate_duration(duration, phys_duration - src_start_us)
+        seg_kwargs = {
+            k: v
+            for k, v in kwargs.items()
+            if k in {"speed", "volume", "change_pitch", "clip_settings"} and v is not None
+        }
+        if "speed" in seg_kwargs:
+            spd = float(seg_kwargs["speed"])
+            if spd <= 0:
+                raise ValueError("speed must be > 0")
+            seg_kwargs["speed"] = spd
+        if "volume" in seg_kwargs:
+            seg_kwargs["volume"] = float(seg_kwargs["volume"])
+
+        available_dur = max(0, phys_duration - src_start_us)
+        actual_duration = self._calculate_duration(duration, available_dur)
 
         seg = draft.VideoSegment(
             mat,
             trange(start_us, actual_duration),
             source_timerange=trange(src_start_us, actual_duration),
+            **seg_kwargs,
         )
         self.script.add_segment(seg, track_name)
         return seg
@@ -219,7 +265,9 @@ class MediaOpsMixin:
         # 并不存在，会直接触发剪映“检测到媒体丢失”。下载失败时直接报错返回。
         local_path = self.cloud_manager.download_asset(query)
         if not local_path or not os.path.exists(local_path):
-            print(f"❌ Cloud music download failed: '{query}'. Aborted to avoid media-missing error.")
+            print(
+                f"❌ Cloud music download failed: '{query}'. Aborted to avoid media-missing error."
+            )
             return None
 
         return self.add_audio_safe(

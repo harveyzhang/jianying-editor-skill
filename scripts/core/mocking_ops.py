@@ -155,11 +155,43 @@ class MockingOpsMixin:
         except Exception:
             pass
 
+    def _compute_project_duration_us(self, draft_path: str) -> int:
+        max_end = 0
+        tracks = getattr(self.script, "tracks", None)
+        if tracks:
+            tracks_iter = tracks.values() if isinstance(tracks, dict) else tracks
+            for track in tracks_iter:
+                for seg in getattr(track, "segments", None) or []:
+                    tr = getattr(seg, "target_timerange", None)
+                    if tr is not None:
+                        end = getattr(tr, "end", None)
+                        if end is None:
+                            end = (getattr(tr, "start", 0) or 0) + (getattr(tr, "duration", 0) or 0)
+                        if end > max_end:
+                            max_end = int(end)
+        if max_end > 0:
+            return max_end
+
+        fallback_dur = self.get_track_duration("VideoTrack")
+        if fallback_dur > 0:
+            return int(fallback_dur)
+
+        info_path = os.path.join(draft_path, "draft_info.json")
+        if not os.path.exists(info_path):
+            info_path = os.path.join(draft_path, "draft_content.json")
+        if os.path.exists(info_path):
+            try:
+                with open(info_path, "r", encoding="utf-8") as f:
+                    d = json.load(f)
+                return int(d.get("duration", 0) or 0)
+            except (OSError, json.JSONDecodeError, ValueError, TypeError):
+                return 0
+        return 0
+
     def _patch_capcut_metadata(self):
         """
         跨平台兼容：当目标草稿根目录属于 CapCut（由目标路径或 JY_TARGET_APP 判定）时，
-        补齐 CapCut 桌面版所需的签名（app_source='cc', app_id=359289, new_version='189.0.0'）
-        以及 draft_meta_info / root_meta_info 的时长、素材体积和封面，以防出现 0.0B | 00:00 无法打开的问题。
+        补齐 CapCut 桌面版所需的签名（app_source='cc', app_id=359289, new_version='189.0.0'）。
         """
         if not is_capcut_root(getattr(self, "root", "")):
             return
@@ -171,8 +203,6 @@ class MockingOpsMixin:
         info_targets = [os.path.join(draft_path, "draft_info.json")]
         for p in glob.glob(os.path.join(draft_path, "Timelines", "*", "draft_info.json")):
             info_targets.append(p)
-
-        duration_us = self.get_track_duration("VideoTrack")
 
         for ip in info_targets:
             if not os.path.exists(ip):
@@ -200,22 +230,32 @@ class MockingOpsMixin:
                     d["new_version"] = "189.0.0"
                     d_modified = True
 
-                if not duration_us:
-                    duration_us = d.get("duration", 0)
-
                 if d_modified:
                     with open(ip, "w", encoding="utf-8") as f:
                         json.dump(d, f, ensure_ascii=False)
-            except Exception as e:
+            except (OSError, json.JSONDecodeError) as e:
                 print(f"[warn] Failed to patch CapCut info {ip}: {e}")
 
-        # 计算 materials 文件夹大小
-        mat_dir = os.path.join(draft_path, "materials")
+    def _patch_draft_metadata(self):
+        """
+        为剪映专业版与 CapCut 统一补齐 draft_meta_info.json、root_meta_info.json 中的
+        时长、素材体积与默认封面，避免首页首次打开前显示 00:00 与黑色缩略图。
+        """
+        draft_path = os.path.join(self.root, self.name)
+        if not os.path.exists(draft_path):
+            return
+
+        duration_us = self._compute_project_duration_us(draft_path)
+
+        # 计算 materials 与 temp_assets 文件夹大小并寻找首个视频用于封面
         mat_size = 0
         first_video_path = None
-        if os.path.exists(mat_dir):
-            for fname in os.listdir(mat_dir):
-                fpath = os.path.join(mat_dir, fname)
+        for sub in ("materials", "temp_assets"):
+            sub_dir = os.path.join(draft_path, sub)
+            if not os.path.exists(sub_dir):
+                continue
+            for fname in os.listdir(sub_dir):
+                fpath = os.path.join(sub_dir, fname)
                 if os.path.isfile(fpath):
                     mat_size += os.path.getsize(fpath)
                     if not first_video_path and fname.lower().endswith(
@@ -265,7 +305,7 @@ class MockingOpsMixin:
                     meta["draft_cover"] = "draft_cover.jpg"
                 with open(meta_file, "w", encoding="utf-8") as f:
                     json.dump(meta, f, ensure_ascii=False)
-            except Exception as e:
+            except (OSError, json.JSONDecodeError) as e:
                 print(f"[warn] Failed to patch draft_meta_info: {e}")
 
         # 补齐 root_meta_info.json
@@ -288,5 +328,5 @@ class MockingOpsMixin:
                 if has_root_mod:
                     with open(root_meta_file, "w", encoding="utf-8") as f:
                         json.dump(root_meta, f, indent=2, ensure_ascii=False)
-            except Exception as e:
+            except (OSError, json.JSONDecodeError) as e:
                 print(f"[warn] Failed to patch root_meta_info: {e}")

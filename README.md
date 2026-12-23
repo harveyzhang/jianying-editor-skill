@@ -25,7 +25,7 @@
 
 支持主流 AI Agents：**Claude Code / Codex / Antigravity / Cursor / Trae / OpenCode**。
 
-> **English Summary**: A clean, MIT-licensed community continuation of `jianying-editor-skill` (originally by `luoluoluo22`) for automating **JianYing Pro** (5.9/6.x plaintext drafts) and **macOS CapCut** (experimental) via Python (`JyProject`). Supports multi-track timelines, Edge TTS voiceover & subtitle alignment, SRT import, template cloning, transitions/effects, keyframes, and Web-to-Video recording across **Claude Code, Codex, Antigravity, Cursor, Trae, and OpenCode**.
+> **English Summary**: A clean, MIT-licensed community continuation of `jianying-editor-skill` (originally by `luoluoluo22`) for automating **JianYing Pro** (5.9/6.x plaintext drafts, plus verified **macOS JianYing Pro `12.0.0`** new-draft creation & export) and **macOS CapCut** (experimental) via Python (`JyProject`). Supports multi-track timelines, Edge TTS voiceover & subtitle alignment, SRT import, template cloning, transitions/effects, keyframes, and Web-to-Video recording across **Claude Code, Codex, Antigravity, Cursor, Trae, and OpenCode**.
 
 ## 平台支持与能力边界（请先阅读）
 
@@ -34,7 +34,7 @@
 | 平台 / 版本 | 当前状态 | 说明 |
 | --- | --- | --- |
 | Windows · 剪映专业版（5.9 / 6.x 明文草稿） | ✅ 支持 | 支持草稿生成、素材自包含导入、Edge TTS 配音与字幕对齐、本地缓存素材索引、录屏变焦；UI 自动导出仅在剪映 **5.9 或更低版本**最稳 |
-| macOS · 剪映专业版（明文草稿） | ✅ 支持草稿生成 | 支持现代 macOS 草稿目录探测、`draft_info.json` 草稿生成、FFmpeg 解析兜底与 HEVC 免转码；**不支持自动导出**，生成草稿后请在剪映内手动导出 |
+| macOS · 剪映专业版（新建草稿） | ✅ 实测支持（含 `12.0.0` 全流程导出） | 已真机实测 macOS 剪映专业版 **`12.0.0`**：支持从零新建草稿、裁切/变速/音量/画中画缩放/关键帧/画面特效/转场/富文本/Edge TTS/SRT、自动补齐封面与时长元数据，并通过内置 `scripts/auto_exporter.py`（实验性，零第三方依赖，需授予终端/IDE 辅助功能权限）自动导出 `1080p H.264/AAC` MP4；注：二次读取（`draft_inspector.py` / `from_template()`）仅适用于尚未被新版客户端重新保存的明文草稿 |
 | macOS · CapCut 桌面版（实验性） | 🧪 实验性支持 | 感谢 `@tonylawx`（PR #1）：支持 CapCut 路径探测、非 ASCII 工程名自动转 ASCII Slug、平台签名与封面补齐；双装环境默认优先剪映，可用 `JY_TARGET_APP=capcut` 显式指定 |
 
 ### 能做什么
@@ -48,7 +48,7 @@
 | **网页动效转视频 (Web-to-Video)** | 使用 Playwright 录制 HTML/Canvas/GSAP/Three.js 动效并导入时间轴 |
 | **录屏 + 智能变焦** | 录制桌面操作并自动对鼠标点击位置生成缩放关键帧与标记 |
 | **模板克隆与草稿体检** | 支持克隆已有草稿、导出 SRT 字幕、用 `draft_inspector.py` 检查工程结构 |
-| **自动导出（仅 Windows <= 5.9）** | Windows UI Automation 自动导出 MP4；macOS 需手动导出 |
+| **自动导出** | `scripts/auto_exporter.py` 支持 Windows `<= 5.9`（UI Automation）与 macOS 剪映 `12.0.0`（实验性，原生 `osascript` + `CoreGraphics`，零重依赖，需辅助功能权限）自动导出 MP4 |
 
 ### 做不到什么
 
@@ -171,6 +171,7 @@ playwright install chromium
 
 完整变更请查看 [CHANGELOG.md](CHANGELOG.md) 与 [VERSION](VERSION)。
 
+- **v1.9.0 (2026-12-22)**：macOS 剪映 `12.0.0` 全流程实测与自动导出——修复 `media_ops.py` 吞掉 `speed`/`volume`/`change_pitch`/`clip_settings` 的 Bug 与 `vfx_ops.py` `add_effect_simple()` 漏注册 `video_effects` 素材的 Bug；新增 `scripts/auto_exporter.py` 零第三方依赖 macOS 自动导出实现（实验性）；修复 `add_rich_text()` 未高亮文字字号异常放大并支持 `font_size`/`color_rgb` 透传；修复 Edge-TTS `.ogg.mp3` 双后缀；为剪映专业版补齐草稿时长/体积/封面元数据并优化 `draft_inspector.py` 提示；新增 `add_narrated_subtitles` 自定义 `clip_settings`（32 项单测）。
 - **v1.8.2 (2026-12-21)**：开源规范与 API 一致性加固——拆分 `THIRD_PARTY_LICENSES.md` 恢复 GitHub 标准 MIT 识别；新增 GitHub Issue 模板；补齐 `JyProject.import_srt()` 与 `JyProject.from_template()` 封装；修复 `rules/text.md`、`rules/effects.md`、`rules/core.md`、`data/cloud_text_styles.csv` 与代码方法名不一致问题，并新增 `tools/validate_docs_api.py` 纳入三端 CI；优化 README 首屏徽章、英文简介与 `npx skills add` 安装方式。
 - **v1.8.1 (2026-12-03)**：跨平台稳定性修复——修复无 `ffprobe` 环境下的降级逻辑与 Windows 控制台 UTF-8 输出兼容性，并精简文档兼容说明。
 - **v1.8.0 (2026-12-03)**：社区安全清理与合规延续版——移除 `is.gd` 远程执行、非公开远程接口、硬编码设备标识与专有资源；扩展全主流 AI Agent 支持与跨平台 CI；吸收并修复 PR #1 的 macOS CapCut 适配。
